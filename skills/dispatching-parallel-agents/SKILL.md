@@ -13,7 +13,7 @@ What context they start from is a choice you make, not a rule. A **fresh** subag
 
 When you have multiple unrelated failures (different test files, different subsystems, different bugs), investigating them sequentially wastes time. Each investigation is independent and can happen in parallel.
 
-**Core principle:** Dispatch one agent per independent problem domain. Let them work concurrently.
+**Core principle:** Dispatch one agent per independent problem domain, all in one message. Let them work concurrently. Set `model` and `effort` on each from the table in superpowers:orchestrating-agents.
 
 ## When to Use
 
@@ -56,6 +56,10 @@ parallelism. They are a reason to give each one its own working tree:
 ```text
 Agent(isolation: "worktree")   # each agent gets its own checkout
 ```
+
+That checkout starts from the remote default branch unless `worktree.baseRef` is
+`"head"`. When the agents need commits you have not pushed, create the worktrees
+yourself from the current branch and give each agent its path.
 
 Then merge the branches when they return. This is the normal answer for
 overlapping source files.
