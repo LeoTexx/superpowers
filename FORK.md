@@ -1,7 +1,7 @@
 # This is a fork
 
 `LeoTexx/superpowers`, forked from [`obra/superpowers`](https://github.com/obra/superpowers)
-at `b36e082` (v6.3.0). Upstream's README follows in `README.md`; this file
+at `b36e082` (v6.3.0), last synced to `522986d` (v7.1.0) on 2026-12-23. Upstream's README follows in `README.md`; this file
 records what diverged and how to keep it in sync.
 
 ## Why fork
@@ -22,28 +22,38 @@ it reaches `main` and Claude Code restarts.
 
 ## What diverged
 
-Superpowers knew one way to use more than one agent. Claude Code now has seven,
-and three skills stated rules the newer harness makes false.
+Upstream runs one implementer at a time and treats a second one as a conflict.
+This fork settles the contract, gives every path one owner, and runs every ready
+task at once. The rest of the divergence follows from that.
 
-| File | Change |
+| File | Change against upstream v7.1.0 |
 |---|---|
-| `skills/orchestrating-agents/` | **New.** The routing decision — which mechanism, what isolation — keyed to predicates checkable before dispatch. |
-| `skills/dispatching-parallel-agents/` | Rewritten. Context is a choice (fresh vs forked). Overlapping files mean *isolate*, not serialize. |
-| `skills/subagent-driven-development/` | Parallel implementers allowed under proven-disjoint ownership or worktrees. Polling ban and timed waits removed — a finished subagent notifies you. `ultrareview` named for whole-branch review. |
-| `skills/executing-plans/` | Background-session and Agent Teams routes named. |
-| `skills/writing-plans/` | Survey before decomposing; a `Foundations` reuse budget; required `Reuses:`/`New:` per task; a subtraction check. |
-| 14 skill files (2026-09-22) | Edits made directly in the installed plugin and reconciled here on 2026-10-04: the brief every agent gets (goal, done, stop-and-ask, evidence, report shape), no thinking-instructions, plan files as the durable checklist, and related wording across the review, debugging, verification and skill-writing skills. See the commit for the full diff. |
-| `skills/brainstorming/`, `skills/writing-plans/`, `skills/orchestrating-agents/` | One sentence each: a user-facing flow gets a flow contract (`flow-audit contract`) in the design, its acceptance criteria become plan constraints and agent Done conditions, and `flow-audit check` runs after the build. `flow-audit` lives in `~/.claude/skills/`, outside this plugin; the sentences are conditional on it being present. |
-| `skills/orchestrating-agents/`, `skills/brainstorming/`, `skills/writing-plans/` (2026-10-21) | Unattended runs: Done is a frozen feature list counted by a command (`ralph-done gate`), not the agent's judgement; decomposition orders sub-projects and drops none; a routing row sends "run unattended until a fixed scope is finished" to Ralph under `ralph-done`; two rationalization rows ("phase 0, rest are follow-ups", "Agent Teams overnight"). `ralph-done` lives in the `ralph` skill in `~/.claude/skills/`, outside this plugin. |
-| `.claude-plugin/` | Marketplace renamed `superpowers-leo`, version `6.4.0-leo.2`. |
+| `skills/orchestrating-agents/` | **New.** Routing, making work parallel, isolation, model and effort per role, the brief, accepting results, earned review rounds, gates. Rewritten 2026-12-23 for the Claude 5.5/5.6 models. |
+| `skills/subagent-driven-development/` | Every ready task dispatched in one message, then by dependency. Pre-flight adds a track map (who owns which path). `coder` writes tests without running them; the controller checks ownership, runs the task's tests and commits by path, so each review range holds one task. No timed waits. No five-round cap: from round 3 the implementer defends each round. Model and effort come from `orchestrating-agents`. |
+| `skills/writing-plans/` | Survey before decomposing; `Foundations`; `Reuses:`/`New:` per task; reuse and subtraction checks. "Shape the Plan for Parallel Work", a `Tracks` section and `Depends on:` per task. |
+| `skills/executing-plans/` | Upstream's rebuilt inline executor, routed to only when a plan has no parallel tracks or the user chose inline. |
+| `skills/dispatching-parallel-agents/` | Context is a choice (fresh or forked). Overlapping files mean isolate, not serialize. |
+| `skills/brainstorming/` | The design names its parallel boundaries and contracts; a user-facing flow gets a flow contract; unattended runs drop no sub-project; a spike says what it couldn't confirm. |
+| Review, debugging, verification, finishing and skill-writing skills | Smaller edits from 2026-09-22: evidence and "not verified" sections, review before a person sees the diff, no thinking-instructions. |
+| `.claude-plugin/` | Marketplace renamed `superpowers-leo`, version `7.1.0-leo.1`. |
+
+`ralph-done`, `flow-audit`, `maestro` and the `coder` agent live in `~/.claude/`,
+outside this plugin.
+
+**Every `SKILL.md` stays under 20,000 bytes.** After a compaction Claude Code
+re-attaches only that much of a skill. `tests/skill-size` enforces it. Before the
+v7.1.0 sync, this fork's `subagent-driven-development` was 37 KB, with its
+fix-loop and final-review rules past the cut.
 
 **Do not edit the installed copy.** `~/.claude/plugins/cache/` and `~/.claude/plugins/marketplaces/superpowers-leo` are overwritten by a plugin update. The September edits were made there and sat uncommitted for two weeks; one update would have erased them. Edit this repo, push `main`, then update the plugin.
 
-Three corrections worth knowing, because upstream still has them:
+Four corrections worth knowing, because upstream still has them:
 
 - **"Never dispatch multiple implementation subagents in parallel (conflicts)"**
   — the parenthesis named the real constraint, and worktree isolation removes
   it. Now conditional on stated file ownership.
+- **Worktree agents start from the remote default branch**, so a contract
+  committed locally is invisible to them unless `worktree.baseRef` is `"head"`.
 - **"Wait in bounded stretches of five to ten minutes"** — the harness
   re-invokes the controller on completion, so both the polling ban and the
   timed waiting are obsolete.
@@ -61,7 +71,27 @@ agent.
 
 The design notes, plan and baseline runs are kept outside this repository. One known flaw of the method: Agent-tool subagents inherit the operator's memory and cannot produce a clean control.
 
-Headline numbers: `writing-plans` went from **0/5** plans naming any existing
+**2026-12-23, `orchestrating-agents` rewrite** (Opus 5.6, medium effort, three
+reps per arm, planning answers without tools):
+
+| Scenario | No skill | Previous version | Rewrite |
+|---|---|---|---|
+| Four 200-line tasks behind one types file | 4 agents, 3/3 | **0 agents, 3/3** | 4 agents, 3/3 |
+| Three tasks needing one shared helper, no ownership stated (held out) | not run | **0 agents, 3/3** | 3 agents, 3/3 |
+| Two-line label change | 0 agents, 3/3 | 0 agents, 3/3 | 0 agents, 3/3 |
+| One bug, unknown cause (held out) | not run | 0 agents (1 read) | 0 agents, 3/3 |
+
+The previous version's first routing row, "one agent can hold the whole task: do
+it yourself", suppressed parallel work the model would have chosen unaided. On
+the other scenarios the model already made much the same choices without the
+skill, so the rewrite is half the length.
+
+**2026-12-23, `writing-plans`** (same model, three outlines per arm for one
+refunds feature): the previous version gave five tasks chained through shared
+files, 3/3. The new one gave a contracts task, five feature tasks and a wiring
+task, 3/3; all five feature tasks could run at once in two of the three outlines.
+
+Earlier numbers: `writing-plans` went from **0/5** plans naming any existing
 module to **5/5** with no duplication. The loosened parallel-implementer rule
 held at **5/5** against an adversarial collision case.
 
@@ -72,7 +102,7 @@ git fetch upstream
 git merge upstream/main
 ```
 
-Conflicts land in the four rewritten skills; `orchestrating-agents` is new and
+Conflicts land in the rewritten skills; `orchestrating-agents` is new and
 will not conflict. Take upstream's structure and re-apply the corrections above
 — the spec explains each one's reasoning, so a mechanical re-application is
 possible without re-deriving it.
@@ -87,6 +117,6 @@ and restart Claude Code.
 
 ## Contributing back
 
-Nothing has been sent upstream. The three corrections listed above are general
+Nothing has been sent upstream. The four corrections listed above are general
 rather than personal, and would be reasonable pull requests. The marketplace
 rename and version bump are local and must not be included in one.
