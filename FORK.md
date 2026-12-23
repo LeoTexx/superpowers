@@ -79,7 +79,7 @@ reps per arm, planning answers without tools):
 | Four 200-line tasks behind one types file | 4 agents, 3/3 | **0 agents, 3/3** | 4 agents, 3/3 |
 | Three tasks needing one shared helper, no ownership stated (held out) | not run | **0 agents, 3/3** | 3 agents, 3/3 |
 | Two-line label change | 0 agents, 3/3 | 0 agents, 3/3 | 0 agents, 3/3 |
-| One bug, unknown cause (held out) | not run | 0 agents (1 read) | 0 agents, 3/3 |
+| One bug, unknown cause (held out) | not run | 0 agents, 3/3 | 0 agents, 3/3 |
 
 The previous version's first routing row, "one agent can hold the whole task: do
 it yourself", suppressed parallel work the model would have chosen unaided. On
@@ -90,6 +90,13 @@ skill, so the rewrite is half the length.
 refunds feature): the previous version gave five tasks chained through shared
 files, 3/3. The new one gave a contracts task, five feature tasks and a wiring
 task, 3/3; all five feature tasks could run at once in two of the three outlines.
+
+**2026-12-23, `subagent-driven-development` end to end** (one run, a five-task
+toy plan, Opus 5.6 controller, Sonnet 5.6 coders): contract committed first, three
+coders dispatched in one message, one commit and one review per task, final review
+found four Important issues, fixed and re-reviewed. 45/45 tests, about 2.7
+minutes, $2.42. Not exercised: worktree isolation, the round-3 checkpoint, a
+failed track, resuming after compaction.
 
 Earlier numbers: `writing-plans` went from **0/5** plans naming any existing
 module to **5/5** with no duplication. The loosened parallel-implementer rule
